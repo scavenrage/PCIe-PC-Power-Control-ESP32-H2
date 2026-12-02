@@ -1,13 +1,7 @@
 /*
  * led.h — Status LED handling on GPIO22
  *
- * WARNING: GPIO22 is the standard pin for the PCB A/B variants of the
- * ESP32-H2-Custom-Zigbee family (4ch relay and single-relay). The PCIe
- * project's hardware README doesn't explicitly document a status LED
- * wired to GPIO22 - check the PCIe-PC-Power-Control schematic to confirm
- * the LED listed in the BOM is really on this pin before the first flash.
- * If the PCB has no status LED wired up, this module still drives a
- * harmless GPIO (no visible effect, no risk).
+ * LED1 is on GPIO22 through R21 (1 kOhm), see hardware/Schematic.png.
  *
  * Blink patterns:
  *   LED_BOOT              -> fast blink 100ms (firmware starting up)

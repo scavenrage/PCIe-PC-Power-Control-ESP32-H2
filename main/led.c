@@ -1,8 +1,7 @@
 /*
  * led.c — FreeRTOS task for the status LED (GPIO22)
  *
- * Unchanged from smart_switch/main/led.c (see the note in led.h about
- * verifying the physical wiring for the PCIe project).
+ * LED1 on GPIO22 through R21 (1 kOhm), see hardware/Schematic.png.
  */
 
 #include "led.h"

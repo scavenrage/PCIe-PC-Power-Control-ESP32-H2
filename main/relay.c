@@ -1,7 +1,7 @@
 /*
  * relay.c — Power/Reset impulse outputs (pcie_power_control)
  *
- * Ported from smart_switch's relay.c, simplified: only 2 fixed channels,
+ * Only 2 fixed channels,
  * no physical input handling (no button wired on this project - GPIO1 is
  * dedicated to the state sense, see pc_sense.c), no NVS persistence
  * (pulses have no "true" state to remember across reboots: on cold boot

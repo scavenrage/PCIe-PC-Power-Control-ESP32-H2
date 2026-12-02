@@ -41,11 +41,8 @@ CONFIG_FREERTOS_HZ=1000
 
 #
 # Brownout detector — minimum threshold (level 0, ~2.43V).
-# Inherited from smart_switch (230VAC->5V->3.3V LDO board). On the PCIe
-# power control board, power comes from the slot's 3.3Vaux: a low
-# threshold is still a reasonable precaution to tolerate any transients on
-# the PCIe rail without false brownouts. Verify in the field if this
-# proves unnecessary.
+# Power comes from the PCIe slot's 3.3Vaux: a low threshold tolerates
+# transients on the PCIe rail without false brownouts.
 #
 CONFIG_ESP_BROWNOUT_DET_LVL_SEL_0=y
 CONFIG_ESP_BROWNOUT_DET_LVL=0

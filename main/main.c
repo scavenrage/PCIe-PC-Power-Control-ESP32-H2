@@ -1,8 +1,8 @@
 /*
  * main.c — pcie_power_control (ESP32-H2)
  *
- * Firmware DEDICATED to the PCIe-PC-Power-Control-ESP32-H2 project, forked
- * from smart_switch. No runtime configuration: 2 fixed impulse channels
+ * Firmware DEDICATED to the PCIe-PC-Power-Control-ESP32-H2 project.
+ * No runtime configuration: 2 fixed impulse channels
  * (300ms) + real PC power sense on GPIO1.
  *
  * Zigbee endpoints:
@@ -23,10 +23,8 @@
  *       ZCL/ZHA way to expose it as a stateless "button" on a server
  *       On/Off endpoint - see README).
  *
- * All the Zigbee resilience logic (coordinator keepalive, application
- * watchdog, hard/phy reset, GPIO9 factory reset, OTA) is unchanged from
- * smart_switch: it's already field-proven and unrelated to the channel
- * configuration, so it hasn't been touched.
+ * Zigbee resilience logic: coordinator keepalive, application watchdog,
+ * hard/phy reset, GPIO9 factory reset, OTA.
  */
 
 #include "config.h"
@@ -87,8 +85,7 @@ static uint8_t s_steering_fail_count = 0;       /* consecutive steering failures
  * (visible via a manual Read Attribute) but does NOT transmit it over the
  * air.
  *
- * WARNING - known bug (already fixed once in ConsoleZ906 for the Analog
- * Output cluster): esp_zb_zcl_set_attribute_val(..., true) alone does NOT
+ * WARNING: esp_zb_zcl_set_attribute_val(..., true) alone does NOT
  * guarantee an unsolicited report is sent to the coordinator. The boolean
  * parameter of that function is "check_value_range" (min/max validation),
  * not "send a report now". An unsolicited report is only sent if a
@@ -173,7 +170,7 @@ static void zigbee_phy_reset(const char *reason)
 
 /* -- Hardware -> Zigbee callbacks --------------------------------------- */
 /*
- * IMPORTANT: as in smart_switch, all communication with the Zigbee stack
+ * IMPORTANT: all communication with the Zigbee stack
  * from tasks other than the Zigbee task go ONLY through
  * esp_zb_scheduler_alarm (never esp_zb_lock_acquire), to avoid race
  * conditions on the stack's internal QueueSet.
@@ -357,8 +354,7 @@ static void add_relay_endpoint(esp_zb_ep_list_t *ep_list, uint8_t ep, uint8_t ch
 
     /* CLIENT role needed to be able to call esp_zb_zcl_report_attr_cmd_req()
      * with direction=TO_CLI on this cluster without hitting a stack
-     * assert (esp-idf#15962) - same workaround already used in
-     * ConsoleZ906 for the Analog Output cluster. */
+     * assert (esp-idf#15962). */
     esp_zb_cluster_list_add_on_off_cluster(cl,
         esp_zb_on_off_cluster_create(&oo), ESP_ZB_ZCL_CLUSTER_CLIENT_ROLE);
 
@@ -436,8 +432,8 @@ static esp_err_t handle_on_off(const esp_zb_zcl_set_attr_value_message_t *msg)
         relay_pulse(CH_POWER);
         on_pc_state_changed(pc_sense_get_state());
     } else {
-        /* CH_RESET: pure impulse relay, unchanged from smart_switch -
-         * reacts only to the ON command. The attribute goes back to OFF
+        /* CH_RESET: pure impulse relay - reacts only to the ON command.
+         * The attribute goes back to OFF
          * by itself at the end of the pulse (relay.c -> on_reset_changed),
          * so an explicit OFF command from Zigbee shouldn't trigger
          * anything. */

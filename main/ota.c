@@ -1,8 +1,6 @@
 /*
  * ota.c — Zigbee OTA Upgrade client for ESP32-H2
  *
- * Unchanged from smart_switch/main/ota.c.
- *
  * ZBOSS note: STATUS_FINISH (0x5) doesn't map to
  * ESP_ZB_ZCL_OTA_UPGRADE_STATUS_FINISH in SDK v1.6. Workaround:
  * esp_ota_end() and esp_ota_set_boot_partition() are performed in

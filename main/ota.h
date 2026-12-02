@@ -1,10 +1,9 @@
 /*
  * ota.h — Zigbee OTA Upgrade client for ESP32-H2 (pcie_power_control)
  *
- * OTA_IMAGE_TYPE is distinct from smart_switch (0x0104) to prevent a
- * coordinator/ZHA from mistakenly offering an incompatible OTA image to
- * this device or vice versa. Self-assigned value (no official registry
- * for the custom manufacturer code 0x1001).
+ * OTA_IMAGE_TYPE identifies this firmware: the device only accepts OTA
+ * images built with this image type. Self-assigned value (no official
+ * registry for the custom manufacturer code 0x1001).
  */
 
 #pragma once
@@ -13,7 +12,7 @@
 #include "esp_zigbee_core.h"
 
 #define OTA_MANUFACTURER_CODE   0x1001
-#define OTA_IMAGE_TYPE          0x0105   /* 0x0105 = pcie_power_control (smart_switch=0x0104) */
+#define OTA_IMAGE_TYPE          0x0105   /* pcie_power_control */
 #define OTA_HW_VERSION          0x0001
 #define OTA_MAX_DATA_SIZE       223
 

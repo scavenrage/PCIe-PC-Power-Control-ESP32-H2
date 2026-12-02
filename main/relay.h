@@ -10,7 +10,7 @@
  *           pc_sense.c (real PC state), not by the pulse itself.
  * CH_RESET: "standard" pulse - notifies main.c at the end of the pulse to
  *           bring the ZCL attribute back to OFF (classic impulse relay
- *           behavior, inherited from smart_switch).
+ *           behavior).
  */
 
 #pragma once
@@ -31,8 +31,8 @@ void relay_init(relay_change_cb_t cb);
 
 /**
  * Starts a RELAY_PULSE_MS pulse on the given channel (CH_POWER or
- * CH_RESET). Called from the incoming Zigbee ON command. OFF commands are
- * ignored (impulse channels, consistent with smart_switch).
+ * CH_RESET). Called from the incoming Zigbee command, see handle_on_off()
+ * in main.c: CH_POWER pulses on both ON and OFF, CH_RESET only on ON.
  */
 void relay_pulse(uint8_t ch);
 

@@ -46,6 +46,7 @@ Full remote power management of a desktop PC, integrated into a broader voice-co
 - **Power:** 3.3Vaux is taken from PCIe pin B10, staying powered in ATX standby (S5). This feeds the ESP32-H2 directly, no regulator needed.
 - **Control outputs:** GPIO4 drives PWR_SW, GPIO5 drives RESET, each through an N-channel MOSFET with a series gate resistor and pull-down to GND (keeps the MOSFETs off during ESP32 boot). A HIGH pulse closes the contact to GND for 300 ms, simulating a button press.
 - **Sense input:** GPIO1 reads the PCIe slot's **standard** 3.3V rail (main rail, present only when the motherboard is in S0/powered on — different from the 3.3Vaux on pin B10 that powers the ESP32 even in S5). This is how the firmware knows the PC's true state.
+- **Status LED:** LED1 on GPIO22 (through R21, 1 kΩ) shows the firmware state: booting, searching for the Zigbee network, operational, OTA in progress, error.
 - **Passthrough:** H1 and H3 are identical 4-pin headers (PWR/GND/RES/GND) wired in parallel — one to the motherboard front panel header, one to the case's original buttons. Both work simultaneously.
 - **Programming:** U9 is a 4-pin UART header (+3.3V/GND/TX/RX), bench-only, used for the first flash.
 
@@ -59,7 +60,7 @@ Full remote power management of a desktop PC, integrated into a broader voice-co
 
 ## Firmware
 
-This repository ships its **own dedicated firmware** (`main/`), forked from `smart_switch` but simplified: no NVS configuration wizard, no `configure.py` step. All behavior is fixed in `main/config.h`:
+This repository ships its **own dedicated firmware** (`main/`). There is no runtime configuration: all behavior is fixed in `main/config.h`:
 
 - **EP1 "Power"** — a Zigbee ON or OFF command (either direction) triggers a single 300 ms pulse on GPIO4 (PWR_SW), exactly like a real ATX power button. This endpoint's On/Off attribute **never reflects the command**: it always reflects the **real PC state** read from GPIO1. If you turn the HA switch off but the PC doesn't actually power down, the switch goes back to showing "on" — it only changes when GPIO1 confirms a real state change.
 - **EP2 "Reset"** — a Zigbee ON command triggers a 300 ms pulse on GPIO5 (RESET). OFF is ignored. The attribute goes on during the pulse and returns to off by itself at the end — never stuck on.
@@ -69,8 +70,6 @@ This repository ships its **own dedicated firmware** (`main/`), forked from `sma
 
 1. **Sense polarity**: assumes HIGH = PC on, LOW = PC off (`main/pc_sense.c`, function `pc_sense_read_raw()`). Verify with a multimeter against the schematic; if inverted, flip the comparison in that function.
 2. **GPIO1 protection**: assumes adequate protection/current limiting is already present between the PCIe 3.3V rail and GPIO1, per this board's design. The firmware also enables the internal pull-down as a safety net for a deterministic LOW level on an undriven signal.
-3. **Status LED (GPIO22)**: inherited from the `smart_switch` family. Check the schematic if you need visual boot/status feedback — the firmware still drives the pin harmlessly even if unconnected.
-
 ### Reporting Power/Reset over Zigbee — how it works (confirmed working on hardware)
 
 EP1 "Power"'s On/Off attribute must reflect **only** the real state of the PC (`pc_sense`/GPIO1), never the ON/OFF command received over Zigbee. This required 3 fixes in `main/main.c`:
@@ -95,7 +94,7 @@ idf.py build
 idf.py -p COMx flash
 ```
 
-No NVS/configure.py step needed: the `nvs` partition stays empty/unused by this firmware.
+No configuration step is needed after flashing.
 
 **Option B — flashing the pre-built binaries (no ESP-IDF needed):**
 
@@ -115,7 +114,7 @@ esptool.py --chip esp32h2 --port COMx --baud 460800 write_flash --flash_mode dio
   0x20000 binaries/pcie_power_control.bin
 ```
 
-(On Linux/macOS replace the trailing `^` line continuations with `\`.) Replace `COMx` with the actual serial port (e.g. `COM12` on Windows, `/dev/ttyUSB0` on Linux). No `nvs_config.bin` step is needed — unlike `smart_switch`, this firmware doesn't use the NVS partition at all.
+(On Linux/macOS replace the trailing `^` line continuations with `\`.) Replace `COMx` with the actual serial port (e.g. `COM12` on Windows, `/dev/ttyUSB0` on Linux).
 
 > **Keeping `binaries/` in sync:** these 4 files are a snapshot of a specific build. After any firmware change, regenerate them from a fresh `idf.py build`:
 > ```
@@ -127,7 +126,7 @@ esptool.py --chip esp32h2 --port COMx --baud 460800 write_flash --flash_mode dio
 
 ### OTA
 
-`OTA_IMAGE_TYPE = 0x0105` in `main/ota.h` (`smart_switch` uses `0x0104`), so an OTA image built for one of the two firmwares can't be offered to/accepted by the other. Initial version: v1.0.0. Note the `.ota` file (built with a separate `make_ota.py` script, not included in this repository) is only for **over-the-air updates of a device already joined to the Zigbee network** — it is not usable for the first flash; use Option A or B above for that.
+`OTA_IMAGE_TYPE = 0x0105` in `main/ota.h` identifies this firmware: the device only accepts OTA images built with this image type. Initial version: v1.0.0. Note the `.ota` file (built with a separate `make_ota.py` script, not included in this repository) is only for **over-the-air updates of a device already joined to the Zigbee network** — it is not usable for the first flash; use Option A or B above for that.
 
 ## Bill of Materials
 

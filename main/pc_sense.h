@@ -1,15 +1,10 @@
 /*
  * pc_sense.h — Reading the PC's real power state on GPIO1
  *
- * GPIO1 is connected (protection is the user's own responsibility,
- * already accounted for on the schematic) to the "standard" 3.3V of the
- * PCIe slot (main rail, present only when the motherboard is powered on
- * in S0 - different from the 3.3Vaux that powers the ESP32 even in S5).
- *
- * Polarity assumption: HIGH = PC on, LOW = PC off.
- * Verify it on the schematic/with a multimeter before the first flash: if
- * inverted, just swap the two branches in pc_sense_task(), or invert the
- * reading in pc_sense_read_raw().
+ * GPIO1 is connected through R7 (10 kOhm) to the "standard" 3.3V of the
+ * PCIe slot (pin A10, main rail, present only when the motherboard is
+ * powered on in S0 - different from the 3.3Vaux that powers the ESP32
+ * even in S5): HIGH = PC on, LOW = PC off.
  *
  * The module samples the GPIO every PC_SENSE_POLL_MS and only considers
  * the state "stable" after PC_SENSE_DEBOUNCE_MS of a constant level, to

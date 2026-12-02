@@ -19,13 +19,11 @@
  *                 never stuck ON.
  *
  * Sense:
- *   GPIO1: real PC state input. Connected (through the hardware
- *   protection already provided on the schematic, user's own design) to
- *   the "standard" 3.3V of the PCIe slot (main rail, NOT the 3.3Vaux that
- *   powers the ESP32 even in S5). That rail is present only when the
+ *   GPIO1: real PC state input. Connected through R7 (10 kOhm) to the
+ *   "standard" 3.3V of the PCIe slot (pin A10, main rail, NOT the 3.3Vaux
+ *   that powers the ESP32 even in S5). That rail is present only when the
  *   motherboard is actually powered on (S0): HIGH = PC on, LOW = PC
- *   off/S5. Verify this polarity assumption on the schematic before the
- *   first flash.
+ *   off/S5.
  */
 
 #pragma once

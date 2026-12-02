@@ -45,7 +45,7 @@ Full remote power management of a desktop PC, integrated into a broader voice-co
 
 - **Power:** 3.3Vaux is taken from PCIe pin B10, staying powered in ATX standby (S5). This feeds the ESP32-H2 directly, no regulator needed.
 - **Control outputs:** GPIO4 drives PWR_SW, GPIO5 drives RESET, each through an N-channel MOSFET with a series gate resistor and pull-down to GND (keeps the MOSFETs off during ESP32 boot). A HIGH pulse closes the contact to GND for 300 ms, simulating a button press.
-- **Sense input:** GPIO1 reads the PCIe slot's **standard** 3.3V rail (main rail, present only when the motherboard is in S0/powered on — different from the 3.3Vaux on pin B10 that powers the ESP32 even in S5). This is how the firmware knows the PC's true state.
+- **Sense input:** GPIO1 reads the PCIe slot's **standard** 3.3V rail (pin A10) through R7 (10 kΩ). This rail is present only when the motherboard is in S0/powered on — different from the 3.3Vaux on pin B10 that powers the ESP32 even in S5 — so it tells the firmware the PC's real state. The internal pull-down holds GPIO1 LOW when the rail is off.
 - **Status LED:** LED1 on GPIO22 (through R21, 1 kΩ) shows the firmware state: booting, searching for the Zigbee network, operational, OTA in progress, error.
 - **Passthrough:** H1 and H3 are identical 4-pin headers (PWR/GND/RES/GND) wired in parallel — one to the motherboard front panel header, one to the case's original buttons. Both work simultaneously.
 - **Programming:** U9 is a 4-pin UART header (+3.3V/GND/TX/RX), bench-only, used for the first flash.
@@ -65,11 +65,6 @@ This repository ships its **own dedicated firmware** (`main/`). There is no runt
 - **EP1 "Power"** — a Zigbee ON or OFF command (either direction) triggers a single 300 ms pulse on GPIO4 (PWR_SW), exactly like a real ATX power button. This endpoint's On/Off attribute **never reflects the command**: it always reflects the **real PC state** read from GPIO1. If you turn the HA switch off but the PC doesn't actually power down, the switch goes back to showing "on" — it only changes when GPIO1 confirms a real state change.
 - **EP2 "Reset"** — a Zigbee ON command triggers a 300 ms pulse on GPIO5 (RESET). OFF is ignored. The attribute goes on during the pulse and returns to off by itself at the end — never stuck on.
 - **Real PC sense (GPIO1)** — sampled every 100 ms, considered stable after 2 s of a constant level (to ignore ATX power supply transients), and pushed to Zigbee immediately: at boot/join (no need to press anything first) and on every confirmed change.
-
-### Assumptions to verify before the first flash
-
-1. **Sense polarity**: assumes HIGH = PC on, LOW = PC off (`main/pc_sense.c`, function `pc_sense_read_raw()`). Verify with a multimeter against the schematic; if inverted, flip the comparison in that function.
-2. **GPIO1 protection**: assumes adequate protection/current limiting is already present between the PCIe 3.3V rail and GPIO1, per this board's design. The firmware also enables the internal pull-down as a safety net for a deterministic LOW level on an undriven signal.
 
 ### How the PC state reaches Home Assistant
 

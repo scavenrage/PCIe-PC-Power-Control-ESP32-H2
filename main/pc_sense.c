@@ -14,9 +14,7 @@ static const char *TAG = "PC_SENSE";
 static pc_sense_change_cb_t s_cb           = NULL;
 static volatile bool        s_reported     = false;  /* last value sent to Zigbee */
 
-/* Raw GPIO reading -> true if the PCIe 3.3V rail is present (PC on).
- * If the real polarity is inverted compared to the assumption documented
- * in pc_sense.h, invert the comparison here (== 1 -> == 0). */
+/* Raw GPIO reading -> true if the PCIe 3.3V rail is present (PC on). */
 static inline bool pc_sense_read_raw(void)
 {
     return gpio_get_level(PC_SENSE_GPIO) == 1;
@@ -70,11 +68,8 @@ void pc_sense_init(pc_sense_change_cb_t cb)
     gpio_config_t in = {
         .pin_bit_mask = (1ULL << PC_SENSE_GPIO),
         .mode         = GPIO_MODE_INPUT,
-        /* Internal pull-down as a safety net: if the external signal were
-         * left undriven (e.g. hardware protection with only a series
-         * resistor, no reference to GND), the pin still reads a
-         * deterministic LOW instead of floating. Doesn't interfere with
-         * any protection/divider already present on the schematic. */
+        /* Internal pull-down: GPIO1 is connected to A10 only through R7
+         * (10 kOhm), so it reads a stable LOW when the rail is off. */
         .pull_up_en   = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_ENABLE,
         .intr_type    = GPIO_INTR_DISABLE,

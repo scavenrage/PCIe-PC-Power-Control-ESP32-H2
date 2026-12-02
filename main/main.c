@@ -58,7 +58,7 @@ static const char *TAG = "MAIN";
 #define ESP_ZB_PRIMARY_CHANNEL_MASK  (1UL << 25)   /* fixed channel 25 */
 #define OTA_UPGRADE_QUERY_INTERVAL   240   /* minutes */
 
-#define ESP_MANUFACTURER_NAME  "\x09""Handmade!"
+#define ESP_MANUFACTURER_NAME  "\x0A""Scavenrage"
 #define ESP_MODEL_IDENTIFIER   "\x0B""PCIePwrCtrl"
 
 #define ESP_ZB_ZR_CONFIG() {                                        \

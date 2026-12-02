@@ -70,15 +70,13 @@ This repository ships its **own dedicated firmware** (`main/`). There is no runt
 
 1. **Sense polarity**: assumes HIGH = PC on, LOW = PC off (`main/pc_sense.c`, function `pc_sense_read_raw()`). Verify with a multimeter against the schematic; if inverted, flip the comparison in that function.
 2. **GPIO1 protection**: assumes adequate protection/current limiting is already present between the PCIe 3.3V rail and GPIO1, per this board's design. The firmware also enables the internal pull-down as a safety net for a deterministic LOW level on an undriven signal.
-### Reporting Power/Reset over Zigbee — how it works (confirmed working on hardware)
 
-EP1 "Power"'s On/Off attribute must reflect **only** the real state of the PC (`pc_sense`/GPIO1), never the ON/OFF command received over Zigbee. This required 3 fixes in `main/main.c`:
+### How the PC state reaches Home Assistant
 
-1. **Explicit Bind + Configure Reporting** (`setup_reporting()`, called on first confirmed coordinator reachability). `esp_zb_zcl_set_attribute_val(..., true)` alone does **not** send an unsolicited report — that boolean is `check_value_range` (min/max validation), not "send now". A binding + a reporting configuration for the attribute is required, otherwise locally-originated changes stay only in the local attribute table. Requires an On/Off cluster in **CLIENT** role in addition to SERVER on both endpoints (otherwise an `esp-idf#15962` assert on `direction=TO_CLI`).
-2. **Explicit push after boot** (`reporting_ready_cb()`, ~500 ms after join). Without this, the initial state stayed invisible in HA until the PC genuinely changed state or the 5-minute keepalive fired.
-3. **Deferred, non-synchronous re-assertion after a command** (`handle_on_off()` → `on_pc_state_changed(pc_sense_get_state())`). When a command arrives, ZBOSS writes the attribute to the command's value automatically before calling our handler. Writing the attribute again *synchronously, inside the same callback* gets silently overwritten once ZBOSS finishes. The fix is to queue the correction with `esp_zb_scheduler_alarm`, so it runs after ZBOSS has finished processing the current command.
-
-`zb_report_on_off()` logs every write (value, `set_attribute_val` status, `report_attr_cmd_req` outcome, reporting-ready state) — useful for future diagnosis if this ever breaks again (e.g. after an OTA update or an esp-zigbee-lib version change).
+- Right after joining the network, the card sends the current PC state: HA shows it immediately.
+- Every confirmed change on GPIO1 is sent right away, whatever caused it: an HA command, the case's power button or a shutdown from the OS.
+- After an HA command the switch shows the real state, not the command: after "off" it stays on while the OS shuts down and turns off when the PC is really off (plus the 2 s debounce).
+- The state of both endpoints is also re-sent every 5 minutes.
 
 ### Reset as a "button" instead of a 2-state switch
 

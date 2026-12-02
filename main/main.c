@@ -685,7 +685,9 @@ static void coordinator_ping_cb(uint8_t param)
  * The zb_wdt_feed_cb callback is scheduled every 60s by the Zigbee
  * scheduler. If the stack silently hangs, the callback stops being
  * called. The zb_watchdog_task checks every 30s that the feed arrived; if
- * it's missing for more than 3 minutes it forces esp_restart().
+ * it's missing for more than 3 minutes it enters a 3s deep sleep: the
+ * wakeup is equivalent to a power cycle and fully re-initializes the radio
+ * (same reason as the reset-reason check in app_main).
  *
  * Everything starts inside esp_zb_task() after esp_zb_start(), so only
  * once the stack is already running.

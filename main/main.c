@@ -105,16 +105,15 @@ static bool s_reporting_ready = false;
  * ping -> effective interval = 60000 x 5 = 5 minutes.
  *
  * If the coordinator doesn't respond for COORDINATOR_PING_MAX_FAILS
- * consecutive cycles (~4-5 min), the device is considered permanently
- * disconnected (typically due to RF interference) -> zigbee_hard_reset():
- * erases zb_storage/zb_fct and reboots for a clean join.
+ * consecutive cycles (~4-5 min), the device restarts through a 3s deep
+ * sleep, keeping the Zigbee credentials (no re-pairing needed).
  *
  * COORDINATOR_PING_TIMEOUT_MS: safety timeout for the case where the ZDO
  * callback is never invoked (route error instead of a ZDP timeout).
  */
 #define COORDINATOR_PING_TICK_MS       60000    /* safe interval for the scheduler  */
 #define COORDINATOR_PING_TICKS         5        /* 5 x 60s = 5 min between pings    */
-#define COORDINATOR_PING_MAX_FAILS     6        /* hard reset after 6 fails x ~45s ~= 4-5 min */
+#define COORDINATOR_PING_MAX_FAILS     6        /* restart after 6 fails x ~45s ~= 4-5 min */
 #define COORDINATOR_PING_TIMEOUT_MS    40000    /* timeout if the callback never arrives */
 #define STEERING_MAX_FAILS             10       /* phy reset after 10 fails x 30s ~= 5 min */
 static void coordinator_ping_cb(uint8_t param);         /* defined further below */
@@ -128,7 +127,7 @@ static void ota_find_server(void)
     ESP_LOGI(TAG, "OTA: querying coordinator, polling every %d min", OTA_UPGRADE_QUERY_INTERVAL);
 }
 
-/* -- Zigbee hard reset (permanent disconnection) ------------------------ */
+/* -- Zigbee hard reset: erases the credentials (only for addr=0xFFFF) ---- */
 static void zigbee_hard_reset(const char *reason)
 {
     ESP_LOGW(TAG, "*** ZIGBEE HARD RESET (%s) - erasing Zigbee partitions ***", reason);
@@ -627,7 +626,17 @@ static void coordinator_ping_result(esp_zb_zdp_status_t zdo_status,
         led_set_state(LED_ZIGBEE_SEARCHING);
 
         if (s_ping_fail_count >= COORDINATOR_PING_MAX_FAILS) {
-            zigbee_hard_reset("ping fail");
+            /* The Zigbee credentials are NOT erased: the typical cause is
+             * the coordinator being off (Home Assistant maintenance), and
+             * erasing them would force a manual re-pairing. A 3s deep
+             * sleep restarts the device and re-initializes the radio like
+             * a power cycle. If the coordinator is still off, the cycle
+             * repeats until it comes back. */
+            ESP_LOGW(TAG, "Coordinator unreachable for %d pings - deep sleep 3s, credentials kept",
+                     s_ping_fail_count);
+            vTaskDelay(pdMS_TO_TICKS(100));
+            esp_sleep_enable_timer_wakeup(3ULL * 1000 * 1000);
+            esp_deep_sleep_start();
         }
 
         esp_zb_scheduler_alarm((esp_zb_callback_t)bdb_start_cb,

@@ -119,7 +119,7 @@ esptool.py --chip esp32h2 --port COMx --baud 460800 write_flash --flash_mode dio
 
 ### OTA
 
-`OTA_IMAGE_TYPE = 0x0105` in `main/ota.h` identifies this firmware: the device only accepts OTA images built with this image type. Initial version: v1.0.0. Note the `.ota` file (built with a separate `make_ota.py` script, not included in this repository) is only for **over-the-air updates of a device already joined to the Zigbee network** — it is not usable for the first flash; use Option A or B above for that.
+`OTA_IMAGE_TYPE = 0x0105` in `main/ota.h` identifies this firmware: the device only accepts OTA images built with this image type. Current version: v1.0.1. Note the `.ota` file (built with a separate `make_ota.py` script, not included in this repository) is only for **over-the-air updates of a device already joined to the Zigbee network** — it is not usable for the first flash; use Option A or B above for that.
 
 ## Bill of Materials
 
